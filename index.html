@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger — a carbon footprint tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Tabler-Icons/3.1.0/iconfont/tabler-icons.min.css" onerror="this.remove()">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== HERO ===== -->
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Ledger</span>
+      </div>
+      <div class="locale-picker">
+        <label for="gridSelect" class="sr-only">Grid region</label>
+        <select id="gridSelect"></select>
+      </div>
+    </div>
+
+    <p class="hero-eyebrow">Week of <span id="weekRange">—</span></p>
+    <h1 class="hero-figure"><span id="heroTotal">0</span><span class="hero-unit">kg CO₂e</span></h1>
+    <p class="hero-sub" id="heroSub">Log your first activity below to open this week's ledger.</p>
+
+    <div class="burn-bar-wrap">
+      <div class="burn-bar" role="img" aria-label="Weekly carbon budget usage">
+        <div class="burn-bar-fill" id="burnFill"></div>
+        <div class="burn-bar-marker" id="burnAvgMarker"><span>avg</span></div>
+      </div>
+      <div class="burn-bar-labels">
+        <span>0</span>
+        <span id="burnBudgetLabel">budget —</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== QUICK LOG ===== -->
+  <section class="panel log-panel" aria-labelledby="logHeading">
+    <h2 id="logHeading" class="panel-title">Add to today's ledger</h2>
+
+    <div class="chip-row" id="categoryChips" role="tablist" aria-label="Category"></div>
+
+    <form id="logForm" class="log-form" autocomplete="off">
+      <div class="activity-grid" id="activityGrid" role="radiogroup" aria-label="Activity type"></div>
+
+      <div class="amount-row">
+        <label for="amountInput" id="amountLabel">Amount</label>
+        <div class="amount-input-wrap">
+          <input type="number" id="amountInput" inputmode="decimal" min="0" step="any" placeholder="0" required />
+          <span class="amount-unit" id="amountUnit"></span>
+        </div>
+        <button type="submit" class="add-btn">
+          <i class="ti ti-plus" aria-hidden="true"></i>
+          Add
+        </button>
+      </div>
+    </form>
+    <p class="form-hint" id="formHint">Estimates use average emission factors — see methodology for sourcing.</p>
+  </section>
+
+  <!-- ===== TODAY'S ENTRIES ===== -->
+  <section class="panel" id="entriesPanel" aria-labelledby="entriesHeading" hidden>
+    <h2 id="entriesHeading" class="panel-title">This week's entries</h2>
+    <ul class="entries-list" id="entriesList"></ul>
+  </section>
+
+  <!-- ===== BREAKDOWN ===== -->
+  <section class="panel" aria-labelledby="breakdownHeading">
+    <h2 id="breakdownHeading" class="panel-title">Where it's going</h2>
+    <div class="breakdown-wrap">
+      <div class="breakdown-chart-col">
+        <div class="chart-frame">
+          <canvas id="breakdownChart" role="img" aria-label="Donut chart of this week's emissions by category">Category breakdown of weekly carbon emissions.</canvas>
+        </div>
+        <div class="chart-center" id="chartCenter">
+          <span id="chartCenterValue">0</span>
+          <span class="chart-center-unit">kg</span>
+        </div>
+      </div>
+      <ul class="category-list" id="categoryList"></ul>
+    </div>
+  </section>
+
+  <!-- ===== TREND ===== -->
+  <section class="panel" aria-labelledby="trendHeading">
+    <h2 id="trendHeading" class="panel-title">Last 8 weeks</h2>
+    <div class="trend-frame">
+      <canvas id="trendChart" role="img" aria-label="Line chart of weekly totals over the last eight weeks">Eight week trend of total weekly carbon emissions.</canvas>
+    </div>
+  </section>
+
+  <!-- ===== ACTIONS ===== -->
+  <section class="panel" aria-labelledby="actionsHeading">
+    <h2 id="actionsHeading" class="panel-title">Three moves worth making</h2>
+    <p class="panel-sub">Ranked by what would cut the most weight off your ledger for the least change in routine.</p>
+    <ol class="actions-list" id="actionsList"></ol>
+  </section>
+
+  <!-- ===== EQUIVALENTS ===== -->
+  <section class="panel equiv-panel" aria-labelledby="equivHeading">
+    <h2 id="equivHeading" class="panel-title">In other terms</h2>
+    <div class="equiv-grid" id="equivGrid"></div>
+  </section>
+
+  <footer class="app-footer">
+    <button class="text-btn" id="methodologyBtn" type="button">
+      <i class="ti ti-info-circle" aria-hidden="true"></i> Methodology &amp; sources
+    </button>
+    <button class="text-btn" id="resetBtn" type="button">
+      <i class="ti ti-trash" aria-hidden="true"></i> Reset all data
+    </button>
+  </footer>
+
+</div>
+
+<!-- Methodology dialog -->
+<dialog id="methodologyDialog">
+  <div class="dialog-inner">
+    <div class="dialog-head">
+      <h2>Methodology &amp; sources</h2>
+      <button class="icon-btn" id="closeMethodology" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div class="dialog-body" id="methodologyBody"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="data.js"></script>
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
